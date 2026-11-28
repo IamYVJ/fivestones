@@ -4,12 +4,14 @@
   --danger: #e5604f; --ok: #5fc88f;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+html, body { margin: 0; background: var(--bg); color: var(--text);
   font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+/* min-height lives on body, not on the screens: a full-height screen would push the
+   footer to the bottom of the viewport instead of directly under the content. */
+body { min-height: 100vh; min-height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 h1 { margin: 0 0 4px; font-size: 1.9rem; letter-spacing: .02em; text-align: center; }
 .muted { color: var(--muted); } .small { font-size: .85rem; } .center { text-align: center; }
-.screen { display: none; min-height: 100%; padding: 16px; }
+.screen { display: none; padding: 16px; }
 .screen.active { display: flex; justify-content: center; align-items: flex-start; }
 .card { width: 100%; max-width: 560px; background: var(--panel); border: 1px solid var(--line);
   border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px; margin-top: 4vh; }
@@ -90,7 +92,7 @@ canvas { touch-action: manipulation; border-radius: 14px; box-shadow: 0 12px 40p
 #home { background:
   radial-gradient(900px 500px at 50% -10%, rgba(233,180,76,.14), transparent 70%),
   radial-gradient(600px 400px at 90% 100%, rgba(80,110,200,.10), transparent 70%), var(--bg); }
-#home.active { align-items: center; }
+#home.active { align-items: flex-start; padding-top: 6vh; }
 .home { width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 12px 0; }
 .hero { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .heroboard { width: 148px; height: 148px; filter: drop-shadow(0 14px 30px rgba(0,0,0,.55)); margin-bottom: 8px; }
@@ -116,7 +118,17 @@ button.big:hover { filter: brightness(1.06); }
 @media (prefers-reduced-motion: reduce) { .hs { animation: none; opacity: 1; } }
 
 /* ---------- fine print ---------- */
-.site-foot { text-align: center; padding: 4px 16px 20px; font-size: .75rem; letter-spacing: .08em; color: var(--muted); }
+.site-foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 12px;
+  padding: 4px 16px 20px; font-size: 11px; letter-spacing: .08em; color: var(--muted); }
 /* No display property on .visitor-counter: it would beat `hidden` and show a bare dash when an adblocker eats the request. */
 .visitor-counter { margin: 0; }
 .visitor-count { color: var(--text); }
+/* No background, no border, underlined: fine print that goes accent on hover. */
+.cache-reset { background: none; border: none; padding: 0; border-radius: 0; color: inherit; font: inherit;
+  letter-spacing: inherit; text-decoration: underline; cursor: pointer; }
+.cache-reset:hover { color: var(--accent); }
+.cache-reset:disabled { cursor: progress; text-decoration: none; opacity: .6; font-style: italic; }
+/* The home screen ends in 16px (screen) + 12px (.home) of bottom padding; pull the footer
+   onto the content's own 18px rhythm. Scoped with :has() so it applies on the home screen
+   only and can never drag the footer over the board or lobby. */
+body:has(#home.active) .site-foot { margin-top: -10px; }

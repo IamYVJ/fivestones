@@ -126,6 +126,7 @@
 <!-- Fine print. Outside the screens so switching screens never removes it. -->
 <footer class="site-foot">
   <p class="visitor-counter" hidden><span id="visitor-count" class="visitor-count">&mdash;</span> visitors</p>
+  <button type="button" id="clear-cache" class="cache-reset">Clear cache &amp; reload</button>
 </footer>
 
 <script type="module" src="js/main.js"></script>
@@ -149,6 +150,38 @@
     .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('bad status')); })
     .then(function (d) { if (d && d.count != null) { out.textContent = String(d.count); box.hidden = false; } })
     .catch(function () { /* decorative: stay hidden on any failure */ });
+
+  // Clear cache & reload. A classic inline script, deliberately outside js/main.js's
+  // import graph: the failure this rescues is a half-applied cache serving a new
+  // main.js against a cache missing one of its imports, and an escape hatch inside
+  // that same graph would be dead in exactly that situation.
+  var btn = document.getElementById('clear-cache');
+  if (btn) btn.addEventListener('click', async function () {
+    btn.disabled = true;
+    btn.textContent = 'Clearing…';
+    try {
+      // Cache Storage ONLY. NEVER localStorage, which here holds:
+      //   fs.token - this browser's identity. A seat in a room is bound to it, and
+      //     nothing re-issues it: a fresh token is simply a different device, so the
+      //     host would no longer recognise the player's seat.
+      //   fs.host  - the host's snapshot of the room and game. The host's browser holds
+      //     the only copy; losing it ends the game for everyone.
+      //   fs.name  - the saved display name (cosmetic, but annoying to lose).
+      if (window.caches) {
+        var keys = await caches.keys();
+        await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+      }
+      // Drop the worker too so the reload comes off the network; main.js registers a
+      // clean one on the way back up.
+      if (navigator.serviceWorker) {
+        var regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(function (r) { return r.unregister(); }));
+      }
+    } catch (e) { /* a partial clear is still worth reloading after */ }
+    // Plain reload, NO cache-busting query: count.js files pageviews under
+    // pathname + search, so a ?v=... would log every reset as a new page.
+    window.location.reload();
+  });
 })();
 </script>
 </body>
